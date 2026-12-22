@@ -74,7 +74,7 @@
           `<div><i style="background:${PIE_COLORS[index % PIE_COLORS.length]}"></i><span>${esc(item.label)}</span><b>${item.value} (${item.pct}%)</b></div>`
       )
       .join("");
-    return `<div class="pie-wrap"><div class="pie" style="background:conic-gradient(${stops.join(",")})"></div><div class="pie-legend" aria-label="Legenda">${legend}</div></div>`;
+    return `<div class="pie-wrap"><div class="pie" style="background:conic-gradient(${stops.join(",")})" aria-hidden="true"></div><div class="pie-legend" aria-label="Legenda">${legend}</div></div>`;
   }
 
   function usePie(chart) {
@@ -90,7 +90,7 @@
   function chartCard(chart, compact) {
     const body = usePie(chart) ? pie(chart.items) : bars(chart.items, chart.base);
     const wide = !compact && chartSpan(chart) === 2;
-    return `<div class="card${wide ? " wide" : ""}" data-wide="${wide ? "1" : "0"}"><h3>${esc(chart.title)}</h3>${body}<div class="note">Base: ${chart.base} respostas.</div></div>`;
+    return `<article class="card${wide ? " wide" : ""}" data-wide="${wide ? "1" : "0"}"><h3>${esc(chart.title)}</h3>${body}<div class="note">Base: ${chart.base} respostas.</div></article>`;
   }
 
   function coverPage(kpi) {
@@ -352,7 +352,7 @@
       ...Engine.RD_ORDER.map((rd) => ({ id: rd, label: Engine.RD_LABEL[rd] })),
     ];
     navEl.innerHTML = items
-      .map((item) => `<button type="button" data-scope="${esc(item.id)}" class="${item.id === state.scope ? "active" : ""}">${esc(item.label)}</button>`)
+      .map((item) => `<button type="button" data-scope="${esc(item.id)}" class="${item.id === state.scope ? "active" : ""}"${item.id === state.scope ? ' aria-current="page"' : ""}>${esc(item.label)}</button>`)
       .join("");
   }
 
@@ -370,6 +370,7 @@
       ...(state.includeComments ? commentPages(rows, kpi) : []),
     ];
     const total = pages.length;
+    document.body.classList.add("print-layout");
     reportEl.innerHTML = pages.join("");
     fitChartPages();
     reflowChartPages();
@@ -384,15 +385,13 @@
     reportEl.hidden = false;
     emptyEl.hidden = true;
     renderNav();
+    document.body.classList.remove("print-layout");
     fitViewport();
     document.title = kpi.title + " — Qual a Escola do SUAS que eu quero?";
   }
 
   function fitViewport() {
-    const stage = document.getElementById("stage");
-    const available = Math.max(280, stage.clientWidth - 16);
-    const scale = Math.min(1, available / 1122);
-    document.documentElement.style.setProperty("--page-scale", scale.toFixed(4));
+    document.documentElement.style.setProperty("--page-scale", "1");
     reportEl.querySelectorAll(".page").forEach((page) => {
       let shell = page.parentElement;
       if (!shell.classList.contains("page-shell")) {
@@ -401,14 +400,16 @@
         page.replaceWith(shell);
         shell.appendChild(page);
       }
-      shell.style.width = `${Math.ceil(1122 * scale)}px`;
-      shell.style.height = `${Math.ceil(page.offsetHeight * scale)}px`;
+      shell.style.width = "";
+      shell.style.height = "";
     });
   }
 
   function setMenu(open) {
     document.body.classList.toggle("menu-open", open);
-    document.getElementById("menuBtn").setAttribute("aria-expanded", open ? "true" : "false");
+    const menuBtn = document.getElementById("menuBtn");
+    menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    menuBtn.setAttribute("aria-label", open ? "Fechar lista de relatórios" : "Abrir lista de relatórios");
     document.getElementById("backdrop").hidden = !open;
   }
 
