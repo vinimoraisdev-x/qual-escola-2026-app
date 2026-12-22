@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Qual a Escola do SUAS que eu quero? — Relatórios</title>
+  <link rel="stylesheet" href="css/app.css?v=21" />
+</head>
+<body>
+  <header class="topbar">
+    <button type="button" id="menuBtn" aria-controls="sidebar" aria-expanded="false">Relatórios</button>
+    <strong>ESFOSUAS/PE</strong>
+    <button type="button" id="printBtnTop">PDF</button>
+  </header>
+  <div class="backdrop" id="backdrop" hidden></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <img src="assets/logo-esfosuas-horizontal.png" alt="ESFOSUAS/PE" />
+      <div>
+        <strong>ESFOSUAS/PE</strong>
+        <span>Gerador de relatórios</span>
+      </div>
+    </div>
+    <label class="toggle">
+      <input id="includeComments" type="checkbox" />
+      Incluir comentários no relatório
+    </label>
+    <p class="hint">Por padrão, o relatório sai sem os comentários das respostas abertas.</p>
+    <p class="status" id="status">Carregando a base padrão...</p>
+    <nav id="nav"></nav>
+    <div class="actions">
+      <button type="button" id="printBtn">Imprimir / PDF</button>
+    </div>
+  </aside>
+  <main id="stage">
+    <div class="empty" id="empty">Carregando os dados da pesquisa...</div>
+    <div id="report" hidden></div>
+  </main>
+  <script src="js/xlsx.full.min.js"></script>
+  <script src="js/engine.js?v=21"></script>
+  <script src="js/app.js?v=21"></script>
+</body>
+</html>
