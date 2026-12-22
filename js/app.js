@@ -1,7 +1,9 @@
 (function () {
   const Engine = window.QualEscolaEngine;
   const PIE_COLORS = ["#1f7a4d", "#5aa86a", "#e0b000", "#e07a2f", "#c0392b", "#2e75b6", "#7f8c9b", "#8e6bb0"];
-  const state = { data: null, scope: "GERAL", includeComments: false };
+  const state = { data: null, scope: "GERAL", includeComments: false, pdfMode: null };
+  const DESKTOP_PAGE = { width: 1122, height: 794 };
+  const MOBILE_PAGE = { width: 794, height: 1123 };
 
   const statusEl = document.getElementById("status");
   const navEl = document.getElementById("nav");
@@ -206,7 +208,19 @@
     return [];
   }
 
+  function pageBox() {
+    return state.pdfMode === "mobile" ? MOBILE_PAGE : DESKTOP_PAGE;
+  }
+
   function chartPages(charts, kpi) {
+    if (state.pdfMode === "mobile") {
+      return charts.map((chart) => `<section class="page chart-page charts-1">
+        ${header()}
+        <h2>${esc(kpi.title)}</h2>
+        <p class="lead">${esc(chart.block)}</p>
+        <div class="chart-grid">${chartCard(chart)}</div>
+      </section>`);
+    }
     const pages = [];
     let current = [];
     let slots = 0;
@@ -279,8 +293,9 @@
     let guard = 0;
     while (guard < 80) {
       guard += 1;
+      const limit = pageBox().height;
       const overflowing = [...reportEl.querySelectorAll(".chart-page")].find(
-        (page) => page.scrollHeight > page.clientHeight + 1 && page.querySelectorAll(".chart-grid .card").length > 1
+        (page) => page.scrollHeight > limit + 1 && page.querySelectorAll(".chart-grid .card").length > 1
       );
       if (!overflowing) break;
       const cards = [...overflowing.querySelectorAll(".chart-grid .card")];
@@ -329,7 +344,7 @@
       let current = page;
       quotes.forEach((quote) => {
         current.querySelector(".quotes").appendChild(quote);
-        if (current.scrollHeight > 794 && current.querySelectorAll(".quote").length > 1) {
+        if (current.scrollHeight > pageBox().height && current.querySelectorAll(".quote").length > 1) {
           current.querySelector(".quotes").removeChild(quote);
           const next = current.cloneNode(true);
           next.querySelector(".quotes").innerHTML = "";
@@ -369,13 +384,15 @@
       ...chartPages(chartList, kpi),
       ...(state.includeComments ? commentPages(rows, kpi) : []),
     ];
-    const total = pages.length;
-    document.body.classList.add("print-layout");
+    applyLayoutClass();
+    const measuring = state.pdfMode === "mobile" ? "print-layout-mobile" : "print-layout";
+    document.body.classList.add(measuring);
     reportEl.innerHTML = pages.join("");
     fitChartPages();
     reflowChartPages();
     fitChartPages();
     if (state.includeComments) packCommentPages();
+    splitTallPages();
     const rendered = [...reportEl.querySelectorAll(".page")];
     rendered.forEach((page, index) => {
       const old = page.querySelector(".footer");
@@ -385,12 +402,94 @@
     reportEl.hidden = false;
     emptyEl.hidden = true;
     renderNav();
-    document.body.classList.remove("print-layout");
+    if (!state.pdfMode) document.body.classList.remove("print-layout", "print-layout-mobile");
     fitViewport();
     document.title = kpi.title + " — Qual a Escola do SUAS que eu quero?";
   }
 
+  function splitTallPages() {
+    if (state.pdfMode !== "mobile") return;
+    const limit = MOBILE_PAGE.height;
+    let guard = 0;
+    while (guard < 40) {
+      guard += 1;
+      const page = [...reportEl.querySelectorAll(".page")].find(
+        (item) => item.scrollHeight > limit + 1 && (item.querySelector(".bars") || item.querySelector(".quotes") || item.querySelector(".table"))
+      );
+      if (!page) break;
+      const bars = page.querySelector(".bars");
+      const barRows = bars ? [...bars.children] : [];
+      if (barRows.length > 4) {
+        const next = page.cloneNode(true);
+        const nextBars = next.querySelector(".bars");
+        nextBars.innerHTML = "";
+        barRows.slice(Math.ceil(barRows.length / 2)).forEach((row) => nextBars.appendChild(row));
+        const lead = next.querySelector(".lead");
+        if (lead && !lead.textContent.includes("continuação")) lead.textContent += " (continuação)";
+        page.after(next);
+        continue;
+      }
+      const tableRows = [...page.querySelectorAll(".muni-card tbody tr, .card > .table tbody tr")];
+      if (tableRows.length > 8) {
+        const next = page.cloneNode(true);
+        const sourceBodies = [...page.querySelectorAll("tbody")];
+        const nextBodies = [...next.querySelectorAll("tbody")];
+        sourceBodies.forEach((body, index) => {
+          const rows = [...body.children];
+          const keep = Math.ceil(rows.length / 2);
+          nextBodies[index].innerHTML = "";
+          rows.slice(keep).forEach((row) => nextBodies[index].appendChild(row));
+        });
+        const lead = next.querySelector(".lead");
+        if (lead && !lead.textContent.includes("continuação")) lead.textContent += " (continuação)";
+        page.after(next);
+        continue;
+      }
+      break;
+    }
+  }
+
+  function applyLayoutClass() {
+    const phone = state.pdfMode === "mobile" || (!state.pdfMode && window.matchMedia("(max-width: 719px)").matches);
+    const compact = !state.pdfMode && !phone && window.matchMedia("(max-width: 980px)").matches;
+    document.body.classList.toggle("layout-phone", phone);
+    document.body.classList.toggle("layout-compact", compact);
+    document.body.classList.toggle("layout-desktop", state.pdfMode === "desktop" || (!state.pdfMode && !phone && !compact));
+  }
+
+  function printReport(mode) {
+    if (!state.data) return;
+    state.pdfMode = mode;
+    document.body.classList.toggle("pdf-desktop", mode === "desktop");
+    document.body.classList.toggle("pdf-mobile", mode === "mobile");
+    document.getElementById("printPageSize").textContent = mode === "mobile"
+      ? "@page { size: A4 portrait; margin: 0; }"
+      : "@page { size: A4 landscape; margin: 0; }";
+    renderReport();
+    setMenu(false);
+    const finish = () => {
+      window.removeEventListener("afterprint", finish);
+      state.pdfMode = null;
+      document.body.classList.remove("pdf-desktop", "pdf-mobile", "print-layout", "print-layout-mobile");
+      renderReport();
+    };
+    window.addEventListener("afterprint", finish);
+    window.setTimeout(() => window.print(), 60);
+  }
+
   function fitViewport() {
+    applyLayoutClass();
+    if (state.pdfMode) {
+      document.documentElement.style.setProperty("--page-scale", "1");
+      reportEl.querySelectorAll(".page").forEach((page) => {
+        const shell = page.parentElement;
+        if (shell && shell.classList.contains("page-shell")) {
+          shell.style.width = "";
+          shell.style.height = "";
+        }
+      });
+      return;
+    }
     const largeScreen = window.matchMedia("(min-width: 981px)").matches;
     const stage = document.getElementById("stage");
     const available = Math.max(280, stage.clientWidth - 16);
@@ -457,13 +556,17 @@
     window.scrollTo(0, 0);
   });
 
-  document.getElementById("printBtn").addEventListener("click", () => window.print());
-  document.getElementById("printBtnTop").addEventListener("click", () => window.print());
+  document.getElementById("printDesktopBtn").addEventListener("click", () => printReport("desktop"));
+  document.getElementById("printMobileBtn").addEventListener("click", () => printReport("mobile"));
+  document.getElementById("printBtnTop").addEventListener("click", () => setMenu(true));
   document.getElementById("menuBtn").addEventListener("click", () => {
     setMenu(!document.body.classList.contains("menu-open"));
   });
   document.getElementById("backdrop").addEventListener("click", () => setMenu(false));
-  window.addEventListener("resize", fitViewport);
+  window.addEventListener("resize", () => {
+    if (state.pdfMode) return;
+    fitViewport();
+  });
 
   loadDefault();
 })();
