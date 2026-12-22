@@ -4,16 +4,17 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Qual a Escola do SUAS que eu quero? — Relatórios</title>
-  <link rel="stylesheet" href="css/app.css?v=21" />
+  <link rel="stylesheet" href="css/app.css?v=23" />
 </head>
 <body>
+  <a class="skip-link" href="#report">Ir para o relatório</a>
   <header class="topbar">
-    <button type="button" id="menuBtn" aria-controls="sidebar" aria-expanded="false">Relatórios</button>
+    <button type="button" id="menuBtn" aria-controls="sidebar" aria-expanded="false" aria-label="Abrir lista de relatórios">Relatórios</button>
     <strong>ESFOSUAS/PE</strong>
-    <button type="button" id="printBtnTop">PDF</button>
+    <button type="button" id="printBtnTop" aria-label="Imprimir ou salvar PDF">PDF</button>
   </header>
   <div class="backdrop" id="backdrop" hidden></div>
-  <aside class="sidebar" id="sidebar">
+  <aside class="sidebar" id="sidebar" aria-label="Menu de relatórios">
     <div class="brand">
       <img src="assets/logo-esfosuas-horizontal.png" alt="ESFOSUAS/PE" />
       <div>
@@ -26,18 +27,18 @@
       Incluir comentários no relatório
     </label>
     <p class="hint">Por padrão, o relatório sai sem os comentários das respostas abertas.</p>
-    <p class="status" id="status">Carregando a base padrão...</p>
-    <nav id="nav"></nav>
+    <p class="status" id="status" role="status" aria-live="polite">Carregando a base padrão...</p>
+    <nav id="nav" aria-label="Escolher relatório"></nav>
     <div class="actions">
       <button type="button" id="printBtn">Imprimir / PDF</button>
     </div>
   </aside>
   <main id="stage">
     <div class="empty" id="empty">Carregando os dados da pesquisa...</div>
-    <div id="report" hidden></div>
+    <div id="report" hidden tabindex="-1"></div>
   </main>
   <script src="js/xlsx.full.min.js"></script>
-  <script src="js/engine.js?v=21"></script>
-  <script src="js/app.js?v=21"></script>
+  <script src="js/engine.js?v=22"></script>
+  <script src="js/app.js?v=22"></script>
 </body>
 </html>
