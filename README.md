@@ -2,6 +2,11 @@
 
 Aplicativo local que lê a planilha da pesquisa e gera o relatório geral, o relatório da equipe SAS e um relatório para cada Região de Desenvolvimento.
 
+## Como abrir na web
+
+1. Abra `https://vinimoraisdev-x.github.io/qual-escola-2026-app/`.
+
+
 ## Como abrir
 
 1. Dê dois cliques em `iniciar.bat`, ou execute `node server.js`.
