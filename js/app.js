@@ -391,7 +391,11 @@
   }
 
   function fitViewport() {
-    document.documentElement.style.setProperty("--page-scale", "1");
+    const largeScreen = window.matchMedia("(min-width: 981px)").matches;
+    const stage = document.getElementById("stage");
+    const available = Math.max(280, stage.clientWidth - 16);
+    const scale = largeScreen ? Math.min(1, available / 1122) : 1;
+    document.documentElement.style.setProperty("--page-scale", scale.toFixed(4));
     reportEl.querySelectorAll(".page").forEach((page) => {
       let shell = page.parentElement;
       if (!shell.classList.contains("page-shell")) {
@@ -400,8 +404,13 @@
         page.replaceWith(shell);
         shell.appendChild(page);
       }
-      shell.style.width = "";
-      shell.style.height = "";
+      if (largeScreen) {
+        shell.style.width = `${Math.ceil(1122 * scale)}px`;
+        shell.style.height = `${Math.ceil(page.offsetHeight * scale)}px`;
+      } else {
+        shell.style.width = "";
+        shell.style.height = "";
+      }
     });
   }
 

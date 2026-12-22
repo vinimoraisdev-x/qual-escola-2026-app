@@ -415,7 +415,7 @@ input:focus-visible,
   font-size: 11px;
 }
 
-@media screen {
+@media screen and (max-width: 980px) {
   #stage { min-width: 0; }
   .page-shell {
     width: min(1122px, 100%);
